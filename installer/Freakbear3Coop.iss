@@ -1,5 +1,5 @@
 #define MyAppName "Freakbear 3 Co-op"
-#define MyAppVersion "0.8.6"
+#define MyAppVersion "0.9.0"
 #define MyAppPublisher "NightSm4le"
 #define MyAppURL "https://github.com/NightSm4le/frickbears3-coop"
 #include "matrix.iss"
@@ -70,32 +70,20 @@ end;
 function BaseNameForSha(const S: String): String;
 begin
   Result := '';
-  if S = '{#BaseSha_clean215}' then Result := 'clean215';
-  if S = '{#BaseSha_coop072}' then Result := 'coop072';
-  if S = '{#BaseSha_std082}' then Result := 'std082';
-  if S = '{#BaseSha_unlock082}' then Result := 'unlock082';
+  if S = '{#BaseSha_clean224}' then Result := 'clean224';
 end;
 
 function OutShaFor(const B, V: String): String;
 begin
   Result := '';
-  if (B = 'clean215') and (V = 'std') then Result := '{#OutSha_clean215_std}';
-  if (B = 'clean215') and (V = 'unlock') then Result := '{#OutSha_clean215_unlock}';
-  if (B = 'coop072') and (V = 'std') then Result := '{#OutSha_coop072_std}';
-  if (B = 'coop072') and (V = 'unlock') then Result := '{#OutSha_coop072_unlock}';
-  if (B = 'std082') and (V = 'std') then Result := '{#OutSha_std082_std}';
-  if (B = 'std082') and (V = 'unlock') then Result := '{#OutSha_std082_unlock}';
-  if (B = 'unlock082') and (V = 'std') then Result := '{#OutSha_unlock082_std}';
-  if (B = 'unlock082') and (V = 'unlock') then Result := '{#OutSha_unlock082_unlock}';
+  if (B = 'clean224') and (V = 'std') then Result := '{#OutSha_clean224_std}';
+  if (B = 'clean224') and (V = 'unlock') then Result := '{#OutSha_clean224_unlock}';
 end;
 
 function IsKnownOutput(const S: String): Boolean;
 begin
   Result :=
-    (S = '{#OutSha_clean215_std}') or (S = '{#OutSha_clean215_unlock}') or
-    (S = '{#OutSha_coop072_std}') or (S = '{#OutSha_coop072_unlock}') or
-    (S = '{#OutSha_std082_std}') or (S = '{#OutSha_std082_unlock}') or
-    (S = '{#OutSha_unlock082_std}') or (S = '{#OutSha_unlock082_unlock}');
+    (S = '{#OutSha_clean224_std}') or (S = '{#OutSha_clean224_unlock}');
 end;
 
 procedure LogLine(const S: String);
@@ -153,7 +141,7 @@ begin
   Dir := WizardDirValue;
   if not FileExists(Dir + '\Frickbears3.exe') then
   begin
-    Err := 'This folder does not contain Frickbears3.exe. Select the game folder (v2.1.5).';
+    Err := 'This folder does not contain Frickbears3.exe. Select the game folder (v2.2.4).';
     Exit;
   end;
   if not FileExists(Dir + '\data.win') then
@@ -193,8 +181,8 @@ begin
   else
   begin
     Err := 'Unsupported data.win (SHA-256 ' + H + ').'#13#10#13#10 +
-      'Supported bases: clean v2.1.5, Coop_Install 0.7.2 (2.1.5), co-op 0.8.2, co-op 0.8.2 UnlockAll.'#13#10 +
-      'Tester base 988a...: first apply the official v0.8.2 patch (it converts 988a to 0.8.2), then run this installer.';
+      'Supported base: clean v2.2.4 only.'#13#10 +
+      'If your game is older, update it through Game Jolt first (v2.2.4), then run this installer.';
     Exit;
   end;
   Variant := 'std';
@@ -212,11 +200,16 @@ var
 begin
   Result := True;
   if CurPageID = wpSelectDir then
+  begin
+    // In silent mode page changes are automatic: report a bad folder through PrepareToInstall
+    // instead of showing a message box here (a MsgBox on this path hangs /SILENT installs).
+    if WizardSilent then Exit;
     if not DetectBase(Err) then
     begin
       MsgBox(Err, mbError, MB_OK);
       Result := False;
     end;
+  end;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -299,7 +292,7 @@ begin
       Abort;
     end;
     WizardForm.ProgressGauge.Position := 95;
-    LogLine('installed 0.8.6 variant=' + Variant + ' base=' + BaseName + ' out=' + OutSha);
+    LogLine('installed 0.9.0 variant=' + Variant + ' base=' + BaseName + ' out=' + OutSha);
   end;
 end;
 

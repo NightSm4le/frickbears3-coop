@@ -14,7 +14,7 @@ $base = (Resolve-Path -LiteralPath $BaseData).Path
 $cli = (Resolve-Path -LiteralPath $UndertaleModCli).Path
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
-    $fileName = if ($AdminCheats) { "data_coop_v215_admin.win" } else { "data_coop_v215.win" }
+    $fileName = if ($AdminCheats) { "data_coop_v224_admin.win" } else { "data_coop_v224.win" }
     $OutputPath = Join-Path $repo "build\$fileName"
 }
 $output = [IO.Path]::GetFullPath($OutputPath)

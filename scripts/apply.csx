@@ -1,10 +1,12 @@
 // Applies the coop mod to a CLEAN data.win loaded by UndertaleModCli.
 // Env: COOP_MOD_DIR (mod repo root), COOP_STAGE = noop | log | full | overlay, COOP_CHEATS = 0 | 1
-// overlay = re-import the co-op scripts into an already co-op-patched 2.1.5 data.win (no clean 2.1.5 base on the build box);
+//      COOP_AUDIT = 1 -> dry run: report every FindReplace that does not match the loaded game, then exit.
+// overlay = re-import the co-op scripts into an already co-op-patched data.win (legacy tester base);
 //           vanilla hooks are NOT re-applied there (they are already in the base), only hooks new since 0.7.2 (idempotent).
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using UndertaleModLib.Compiler;
 
 EnsureDataLoaded();
@@ -19,12 +21,14 @@ if (stage == "noop") { Console.WriteLine("[apply] noop: resave only"); return; }
 
 var dirs = new System.Collections.Generic.List<string> { Path.Combine(modDir, "gml", "boot") };
 bool overlay = stage == "overlay";
+// COOP_AUDIT=1: only report which find/replace hooks no longer match the target game version (no import).
+bool audit = Environment.GetEnvironmentVariable("COOP_AUDIT") == "1";
 if (stage == "full" || overlay) dirs.Add(Path.Combine(modDir, "gml", "coop"));
 if (overlay) dirs.Add(Path.Combine(modDir, "gml", "compat215"));
 if (stage == "full" && adminCheats) dirs.Add(Path.Combine(modDir, "gml", "admin"));
 
-// v2.1.5 changed several vanilla code bodies; verify the resulting hooks with tests/verify.csx
-// instead of aborting on the first optional legacy replacement that no longer matches.
+// v2.2.4 changed several vanilla code bodies; verify the resulting hooks with tests/verify.csx
+// (and COOP_AUDIT=1) instead of aborting on the first optional legacy replacement that no longer matches.
 CodeImportGroup g = new(Data, null, Data.ToolInfo.DecompilerSettings) { AutoCreateAssets = true, ThrowOnNoOpFindReplace = false };
 foreach (var d in dirs)
     foreach (var f in Directory.GetFiles(d, "*.gml").OrderBy(x => x))
@@ -115,8 +119,8 @@ if (stage == "full")
     g.QueueFindReplace("gml_Object_oTitleMenu_Step_0", "RoomDestination = global.StartRoom;", "RoomDestination = global.StartRoom;\n            coop_sync_menu(\"cont\", 0);");
     g.QueueFindReplace("gml_Object_oTitleMenu_Step_0", "case \"Quit to Menu\":\n            Transitioning = true;", "case \"Quit to Menu\":\n            Transitioning = true;\n            coop_sync_menu(\"quit\", 0);");
     g.QueueFindReplace("gml_Object_oTitleMenu_Step_0", "if (TransitionFrame >= 60)\n{", "if (Transitioning && TransitionFrame == 1)\n{\n    coop_sync_menu(\"room\", RoomDestination);\n}\nif (TransitionFrame >= 60)\n{");
-    // 0.6.2: no "RAGE: n" stdout spam every frame; Phone Guy subtitles centred on the camera feed while the monitor is up (not over the cam map)
-    g.QueueFindReplace("gml_Object_oHappyFrog_Draw_77", "show_debug_message($\"RAGE: {KillTimer}\");", "// 0.6.2: RAGE debug print removed");
+    // 0.6.2: Phone Guy subtitles centred on the camera feed while the monitor is up (not over the cam map)
+    // (0.9.0: the author removed the "RAGE:" debug print from oHappyFrog_Draw_77 in 2.2.x, so that hook is gone)
     g.QueueFindReplace("gml_Object_oPhoneGuy_Draw_77", "draw_text_ext(320 + round(lengthdir_x(1, FontDirection)), 300 + round(lengthdir_y(1, FontDirection)), Text, 15, 400);", "draw_text_ext(coop_sub_x() + round(lengthdir_x(1, FontDirection)), 300 + round(lengthdir_y(1, FontDirection)), Text, 15, coop_sub_w());");
     g.QueueFindReplace("gml_Object_oPhoneGuy_Draw_77", "draw_text_ext(320, 300, Text, 15, 400);", "draw_text_ext(coop_sub_x(), 300, Text, 15, coop_sub_w());");
     // 0.6.3: Fredbear microgames - host picks the microgame, shared lives
@@ -141,9 +145,13 @@ if (stage == "full" || overlay)
         if (c.ParentEntry != null) continue;
         string n = c.Name.Content;
         if (n.StartsWith("gml_GlobalScript_Coop") || n.StartsWith("gml_Object_oCoopNet")) continue;
-        g.QueueFindReplace(n, "audio_play_sound(", "coop_audio_play(");
-        g.QueueFindReplace(n, "audio_stop_sound(", "coop_audio_stop(");
-        g.QueueFindReplace(n, "audio_stop_all(", "coop_audio_stop_all(");
+        // Audit: the wrappers are matched by function name, not by code text; a no-op here is normal and noisy.
+        if (!audit)
+        {
+            g.QueueFindReplace(n, "audio_play_sound(", "coop_audio_play(");
+            g.QueueFindReplace(n, "audio_stop_sound(", "coop_audio_stop(");
+            g.QueueFindReplace(n, "audio_stop_all(", "coop_audio_stop_all(");
+        }
         audioRewrites++;
     }
     Console.WriteLine($"[apply] audio forwarding queued for {audioRewrites} code entries");
@@ -174,6 +182,39 @@ if ((stage == "full" || overlay) && unlockBuild)
     // 0.7.7 (S9-6): the Unlock All build behaves like -coop-unlockall without the flag; -coop-savetag X still overrides the tag
     g.QueueFindReplace("gml_Object_oCoopNet_Create_0", "coop_parse_args();",
         "global.CoopF.unlockBuild = true;\nglobal.CoopF.unlockAll = true;\nif (global.CoopF.saveTagArg == \"\") { global.CoopF.saveTagArg = \"_unlockall\"; }\ncoop_parse_args();");
+}
+// COOP_AUDIT=1: do not import; report every queued find/replace whose search text is absent from the
+// current decompilation. Needed because CodeImportGroup silently skips a no-op replacement, so a game
+// update can drop hooks without any build error. Run on a CLEAN data.win of the target game version.
+if (Environment.GetEnvironmentVariable("COOP_AUDIT") == "1")
+{
+    var field = typeof(CodeImportGroup).GetField("_queuedOperations", BindingFlags.NonPublic | BindingFlags.Instance);
+    var ops = (System.Collections.IEnumerable)field.GetValue(g);
+    var cache = new System.Collections.Generic.Dictionary<string, string>();
+    string DecompileCached(UndertaleModLib.Models.UndertaleCode ce)
+    {
+        string n = ce.Name?.Content ?? "?";
+        if (cache.TryGetValue(n, out string hit)) return hit;
+        string text = new Underanalyzer.Decompiler.DecompileContext(new UndertaleModLib.Decompiler.GlobalDecompileContext(Data), ce, Data.ToolInfo.DecompilerSettings).DecompileToString();
+        cache[n] = text;
+        return text;
+    }
+    int checkedOps = 0, missing = 0;
+    foreach (object op in ops)
+    {
+        Type ot = op.GetType();
+        PropertyInfo searchProp = ot.GetProperty("Search");
+        if (searchProp == null) continue; // not a find/replace operation
+        var ce = (UndertaleModLib.Models.UndertaleCode)ot.GetProperty("CodeEntry").GetValue(op);
+        string search = (string)searchProp.GetValue(op);
+        checkedOps++;
+        if (DecompileCached(ce).Contains(search)) continue;
+        missing++;
+        string head = search.Length > 70 ? search.Substring(0, 70) : search;
+        Console.WriteLine("HOOK MISS | " + (ce.Name?.Content ?? "?") + " | " + head.Replace("\n", "\\n"));
+    }
+    Console.WriteLine($"[audit] find/replace ops={checkedOps} missing={missing} game={Data.GeneralInfo.DisplayName.Content}");
+    return;
 }
 var res = g.Import();
 Console.WriteLine("[apply] import done");

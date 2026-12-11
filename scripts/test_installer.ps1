@@ -1,6 +1,6 @@
 param(
-  [string]$Setup = (Resolve-Path "$PSScriptRoot/../../dist/Freakbear3Coop-0.8.6-Setup.exe").Path,
-  [string]$GameSrc = "C:/Users/PC/Desktop/frickbears3-4ld-v2.1.5 (1)",
+  [string]$Setup = (Resolve-Path "$PSScriptRoot/../../dist/Freakbear3Coop-0.9.0-Setup.exe").Path,
+  [string]$GameSrc = "C:/Users/PC/AppData/Local/Temp/opencode/game224",
   [string]$Work = (Resolve-Path "$PSScriptRoot/../..").Path,
   [switch]$SkipBoot
 )
@@ -15,18 +15,15 @@ $m = Get-Content "$PSScriptRoot/../installer/patches/manifest.json" -Raw | Conve
 function OutSha($b, $v) { ($m.targets | Where-Object { $_.base -eq $b -and $_.variant -eq $v }).out }
 function BaseSha($b) { ($m.bases | Where-Object { $_.name -eq $b }).sha }
 $baseFiles = @{
-  clean215 = "C:/Users/PC/Desktop/Original/data.win"
-  coop072 = "$Work/dl/coopinstall072/Coop_Install/data.win"
-  std082 = "$Work/bases/data082std.win"
-  unlock082 = "$Work/bases/data082unlock.win"
-  v202 = "$Work/testgame/unsupported.win"
+  clean224 = "$Work/dl/frickbears3-4ld-v2.2.4/data.win"
+  unsupported = "$Work/testgame/unsupported.win"
 }
-# case9 fixture: the old v2.0.2 / tester bases are no longer on this box; the installer rejects by
-# SHA-256 whitelist, so any non-whitelisted file exercises the same path. Flip one byte of clean215.
-if (-not (Test-Path $baseFiles['v202'])) {
-  $bytes = [IO.File]::ReadAllBytes($baseFiles['clean215'])
+# case7 fixture: the installer rejects by SHA-256 whitelist, so any non-whitelisted file exercises
+# the same path. Flip one byte of clean224.
+if (-not (Test-Path $baseFiles['unsupported'])) {
+  $bytes = [IO.File]::ReadAllBytes($baseFiles['clean224'])
   $bytes[1024] = $bytes[1024] -bxor 0xFF
-  [IO.File]::WriteAllBytes($baseFiles['v202'], $bytes)
+  [IO.File]::WriteAllBytes($baseFiles['unsupported'], $bytes)
 }
 if (-not (Test-Path "$g/Frickbears3.exe")) {
   New-Item -ItemType Directory -Force -Path $g | Out-Null
@@ -41,7 +38,8 @@ function Reset-Game($b) {
 function Run-Setup($dir, $v, $expectOk) {
   $log = "$Work/testgame/setup_$([guid]::NewGuid().ToString('N').Substring(0,8)).log"
   $args = @('/SILENT', '/SUPPRESSMSGBOXES', "/DIR=$dir", "/LOG=$log", "/VARIANT=$v")
-  $p = Start-Process -FilePath $Setup -ArgumentList $args -Wait -PassThru
+  $p = Start-Process -FilePath $Setup -ArgumentList $args -PassThru
+  if (-not $p.WaitForExit(300000)) { Stop-Process -Id $p.Id -Force; throw "setup timeout, log $log" }
   $code = $p.ExitCode
   if ($expectOk -and $code -ne 0) { throw "setup exit $code (expected 0), log $log" }
   if (-not $expectOk -and $code -eq 0) { throw "setup exit 0 (expected failure), log $log" }
@@ -56,32 +54,28 @@ foreach ($n in @("Host.bat", "Join.bat", "README_RU.txt", "CONNECT_RU.md", "CUST
   Remove-Item "$g/$n" -Force -ErrorAction SilentlyContinue
 }
 
-# 1 clean215 std
-Reset-Game clean215
+# 1 clean224 std
+Reset-Game clean224
 Run-Setup $g std $true | Out-Null
-Expect-Sha "$g/data.win" (OutSha clean215 std) "case1 clean215+std output"
-Expect-Sha "$g/data.win.coop-original" (BaseSha clean215) "case1 backup"
+Expect-Sha "$g/data.win" (OutSha clean224 std) "case1 clean224+std output"
+Expect-Sha "$g/data.win.coop-original" (BaseSha clean224) "case1 backup"
 if (Test-Path "$g/data.win.coop-new") { throw "case1 leftover staged file" }
-# 2 clean215 unlock
-Reset-Game clean215
+# 2 clean224 unlock
+Reset-Game clean224
 Run-Setup $g unlock $true | Out-Null
-Expect-Sha "$g/data.win" (OutSha clean215 unlock) "case2 clean215+unlock output"
-# 3 unlock082 unlock (upgrade path)
-Reset-Game unlock082
+Expect-Sha "$g/data.win" (OutSha clean224 unlock) "case2 clean224+unlock output"
+Expect-Sha "$g/data.win.coop-original" (BaseSha clean224) "case2 backup"
+# 3 repeat install (over installed 0.9.0 unlock)
+$b3 = Sha "$g/data.win.coop-original"
 Run-Setup $g unlock $true | Out-Null
-Expect-Sha "$g/data.win" (OutSha unlock082 unlock) "case3 unlock082+unlock output"
-Expect-Sha "$g/data.win.coop-original" (BaseSha unlock082) "case3 backup"
-# 4 repeat install
-$b4 = Sha "$g/data.win.coop-original"
-Run-Setup $g unlock $true | Out-Null
-Expect-Sha "$g/data.win" (OutSha unlock082 unlock) "case4 repeat install output"
-Expect-Sha "$g/data.win.coop-original" $b4 "case4 backup untouched"
-if (Test-Path "$g/data.win.coop-new") { throw "case4 leftover staged file" }
-# 5 variant switch
+Expect-Sha "$g/data.win" (OutSha clean224 unlock) "case3 repeat install output"
+Expect-Sha "$g/data.win.coop-original" $b3 "case3 backup untouched"
+# 4 variant switch (unlock -> std)
 Run-Setup $g std $true | Out-Null
-Expect-Sha "$g/data.win" (OutSha unlock082 std) "case5 variant switch output"
-Expect-Sha "$g/data.win.coop-original" $b4 "case5 backup untouched"
-# 6 uninstall restore
+Expect-Sha "$g/data.win" (OutSha clean224 std) "case4 variant switch output"
+Expect-Sha "$g/data.win.coop-original" $b3 "case4 backup untouched"
+if (Test-Path "$g/data.win.coop-new") { throw "case4 leftover staged file" }
+# 5 uninstall restore
 $added = @()
 if (Test-Path "$g/coop_install_log.txt") {
   $added = Get-Content "$g/coop_install_log.txt" | Where-Object { $_ -like 'added *' } | ForEach-Object { $_.Substring(6) }
@@ -89,26 +83,22 @@ if (Test-Path "$g/coop_install_log.txt") {
 $u = Start-Process -FilePath "$g/unins000.exe" -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES' -Wait -PassThru
 if ($u.ExitCode -ne 0) { throw "uninstall exit $($u.ExitCode)" }
 Start-Sleep -Seconds 2
-Expect-Sha "$g/data.win" (BaseSha unlock082) "case6 uninstall restored original"
-foreach ($n in $added) { if (Test-Path "$g/$n") { throw "case6 added file not cleaned: $n" } }
-Note "PASS case6 added-file cleanup ($($added.Count) files)"
-# 7 coop072 std
-Reset-Game coop072
-Run-Setup $g std $true | Out-Null
-Expect-Sha "$g/data.win" (OutSha coop072 std) "case7 coop072+std output"
-# 8 wrong folder
+Expect-Sha "$g/data.win" (BaseSha clean224) "case5 uninstall restored original"
+foreach ($n in $added) { if (Test-Path "$g/$n") { throw "case5 added file not cleaned: $n" } }
+Note "PASS case5 added-file cleanup ($($added.Count) files)"
+# 6 wrong folder
 $empty = "$Work/testgame/empty"
 New-Item -ItemType Directory -Force -Path $empty | Out-Null
 Run-Setup $empty std $false | Out-Null
-Note "PASS case8 wrong folder rejected"
-# 9 unsupported base
-Reset-Game v202
+Note "PASS case6 wrong folder rejected"
+# 7 unsupported base
+Reset-Game unsupported
 Run-Setup $g std $false | Out-Null
-Expect-Sha "$g/data.win" (Sha $baseFiles['v202']) "case9 unsupported base untouched"
-Note "PASS case9 unsupported base rejected"
-# 10 boot test on a patched copy
-Reset-Game unlock082
-Run-Setup $g unlock $true | Out-Null
+Expect-Sha "$g/data.win" (Sha $baseFiles['unsupported']) "case7 unsupported base untouched"
+Note "PASS case7 unsupported base rejected"
+# 8 boot test on a patched copy
+Reset-Game clean224
+Run-Setup $g std $true | Out-Null
 if (-not $SkipBoot) {
   Start-Process -FilePath "$g/Frickbears3.exe" -WorkingDirectory $g
   Start-Sleep -Seconds 14
@@ -136,6 +126,6 @@ public class WinBoot {
   $bmp.Dispose()
   Stop-Process -Name Frickbears3 -Force -ErrorAction SilentlyContinue
   if (-not $ok -or $w -lt 100) { throw "boot capture failed" }
-  Note "PASS case10 boot capture saved testgame/boot.png (visual check required)"
+  Note "PASS case8 boot capture saved testgame/boot.png (visual check required)"
 }
 Note "ALL INSTALLER TESTS PASSED"

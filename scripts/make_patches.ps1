@@ -6,10 +6,7 @@ if ($xdSha -ne "6855c01cf4a1662ba421e6f95370cf9afa2b3ab6c148473c63efe60d634dfb9a
 $mp = "$Repo/installer/patches/manifest.json"
 $m = Get-Content $mp -Raw | ConvertFrom-Json
 $baseFiles = @{
-  clean215 = "C:/Users/PC/Desktop/Original/data.win"
-  coop072 = "$Work/dl/coopinstall072/Coop_Install/data.win"
-  std082 = "$Work/bases/data082std.win"
-  unlock082 = "$Work/bases/data082unlock.win"
+  clean224 = "$Work/dl/frickbears3-4ld-v2.2.4/data.win"
 }
 foreach ($t in $m.targets) {
   $src = $baseFiles[$t.base]

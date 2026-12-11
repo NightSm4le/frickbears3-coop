@@ -1,7 +1,7 @@
-Freakbear 3 Co-op 0.8.6
+Freakbear 3 Co-op 0.9.0
 Unofficial Co-op Modification for Freakbear 3.
 
-This installer adds two-player co-op to YOUR copy of Five Nights at Frickbear's 3 + Four Layers Down v2.1.5. It does not contain or distribute the game itself.
+This installer adds two-player co-op to YOUR copy of Five Nights at Frickbear's 3 + Four Layers Down v2.2.4. It does not contain or distribute the game itself.
 
 What it does:
   1. Checks your game folder (Frickbears3.exe + data.win) and identifies the base version by SHA-256.
@@ -10,12 +10,11 @@ What it does:
   4. Adds Host.bat / Join.bat launchers, co-op docs and the Addons/CoopChars art (existing files are kept).
 
 Supported base versions (data.win):
-  - clean v2.1.5 (unmodded game)
-  - Coop_Install 0.7.2 for v2.1.5 (public release zip)
-  - co-op 0.8.2 (standard)
-  - co-op 0.8.2 UnlockAll
-  - an already installed co-op 0.8.5 / 0.8.6 (reinstall / variant switch, using the backup)
-Old tester base "988a...": first apply the official v0.8.2 patch from the v0.8.2 release (it converts 988a to 0.8.2), then run this installer.
+  - clean v2.2.4 (unmodded game, current Game Jolt build)
+  - an already installed co-op 0.9.0 (reinstall / variant switch, using the backup)
+
+The game must be updated to v2.2.4 first. A v2.1.5 folder is not supported by this installer: install
+the new game build over it (or into a fresh folder), then run Setup again.
 
 Before you continue:
   - Close the game.

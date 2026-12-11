@@ -1,7 +1,7 @@
 # Frickbear's Coop — NOTES
 
-Target: Five Nights at Frickbear's 3 + Four Layers Down v2.0.2 (GameJolt), GameMaker 2023.11 VM, bytecode 17.
-Clean data.win sha256 f2cdfb32fabd6b838ecb89bac10bc1cc956a77565fc2530ce1c6f9b9ffd0e38a (CurrentVersion "_v2-0-0").
+Target (0.9.0): Five Nights at Frickbear's 3 + Four Layers Down v2.2.4 (GameJolt), GameMaker 2023.11 VM, bytecode 17.
+Clean data.win sha256 fe7ec56f1efebc0ba861a6de2fd1ec8d4d6363b534a11245ddd81c1b22d0cba1 (CurrentVersion "_v2-0-0").
 Tool: UndertaleModCli 0.9.2.0 (Ubuntu) at /workspace/tools/utmt.
 
 ## Approved design (2026-10-28)
@@ -290,3 +290,27 @@ Tested: pwsh 7.6.9 (linux) + xdelta3.exe under Wine on a read-only game copy —
   spawn offset applied exactly once at maze entry with positions unchanged across resumes (pre-fix: 96 px teleport per resume); T7 spectator with
   220 ms simulated ack lag: single quality probe, then a stable tier with forwarded audio, no oscillation.
 - proto 8 unchanged, modver 0.8.6 (now enforced at handshake).
+
+## 0.9.0 (game v2.2.4, 2026-12-12)
+- Base: clean Five Nights at Frickbear's 3 + Four Layers Down v2.2.4 (GameJolt, hotfix), data.win sha256 fe7ec56f1efe…d0cba1,
+  31,994,768 bytes. UMT 0.9.2.0 noop round-trip is byte-identical for this build as well.
+- Permanent hook audit: `COOP_AUDIT=1` makes `scripts/apply.csx` print `HOOK MISS | <entry> | <search>` for every FindReplace that
+  no longer matches and a final `[audit] find/replace ops=N missing=M`; the audio-rewrite block is skipped under audit.
+  Reason: `CodeImportGroup` silently skips a find/replace whose search string is gone (and `ThrowOnNoOpFindReplace = true` aborts
+  on the first obsolete one), so after a game update a missing hook would otherwise ship as a silent feature regression.
+- Audit result on 2.2.4: 51 queued ops, 1 miss — the 0.6.2 `show_debug_message($"RAGE: {KillTimer}")` removal in
+  `oHappyFrog_Draw_77`; the author dropped that debug print in 2.2.x, so the obsolete hook is deleted from apply.csx
+  (re-run: 50 ops, 0 misses).
+  All other anchors (SaveData, office clock/pauser, camera, maze crouch, TextboxScripts, oTitleMenu, unlock, audio wrappers,
+  room PreCreate loops) still match unchanged.
+- Release matrix is now a single base clean224 x {std, unlock}: `p_clean224_std.xdelta`, `p_clean224_unlock.xdelta`;
+  out hashes 925fd3a7… (std) and 7c167e77… (unlock).
+- Installer: supports clean v2.2.4 and an already installed 0.9.0 (reinstall / std<->unlock switch via the backup);
+  a v2.1.5 folder is rejected with the "update the game first" message (old bases can no longer be patched to 0.9.0).
+- Release tooling: `scripts/make_release.ps1` packs `FB3-Coop-0.9.0.zip` on Windows (same contents as
+  `release_src/make_release.sh`); `scripts/test_installer.ps1` and `scripts/test_legacy_zip.ps1` now use the
+  clean224 base and the 0.9.0 artifacts.
+- Tests: `VERIFY OK full`; live two-instance run (host `-coop-host -coop-bot -coop-autonight 1`, client
+  `-coop-join -coop-bot -coop-botping -coop-botwin 30`) — connect, night start, clock sync, partner win and NightClear, no
+  Code Errors in host.log/client.log.
+- proto 8 unchanged, modver 0.9.0.

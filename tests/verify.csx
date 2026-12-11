@@ -125,7 +125,7 @@ if (stage == "full")
     need(more.Contains("var _runTitle") && more.Contains("TaskRunning = _i;"), "CRASH-SCRAP: stasks does not remap TaskRunning");
     need(more.Contains("_B.scrapSent = false;") && more.Contains("_B.scrapTotal = 0;"), "SCRAP-DESYNC: per-night scrap state reset missing");
     need(more.Contains("!coop_is_maze_room(_X.prevRoom) && _X.prevRoom != SalvageResults"), "MAZE-RETURN: Office-entry reset wipes same-night boss state");
-    need(net.Contains("modver: \"0.8.6\""), "modver not 0.8.6");
+    need(net.Contains("modver: \"0.9.0\""), "modver not 0.9.0");
     // 0.8.6 (live-play fixes: 6AM softlock, restart desync, spectator P/M removal, audio + quality)
     var spec6 = D("gml_GlobalScript_CoopSpec");
     var feat6 = D("gml_GlobalScript_CoopFeat");

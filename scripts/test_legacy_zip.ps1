@@ -1,11 +1,11 @@
-param([string]$Repo = (Resolve-Path "$PSScriptRoot/..").Path, [string]$Work = (Resolve-Path "$Repo/..").Path)
+﻿param([string]$Repo = (Resolve-Path "$PSScriptRoot/..").Path, [string]$Work = (Resolve-Path "$Repo/..").Path)
 $ErrorActionPreference = "Stop"
 function Sha($p) { (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLower() }
 $m = Get-Content "$Repo/installer/patches/manifest.json" -Raw | ConvertFrom-Json
 $z = "$Work/testgame/zip085"
 Remove-Item $z -Recurse -Force -ErrorAction SilentlyContinue
-Expand-Archive -LiteralPath "$Work/dist/FB3-Coop-0.8.6.zip" -DestinationPath $z -Force
-$pkg = "$z/FB3-Coop-0.8.6"
+Expand-Archive -LiteralPath "$Work/dist/FB3-Coop-0.9.0.zip" -DestinationPath $z -Force
+$pkg = "$z/FB3-Coop-0.9.0"
 $g = "$Work/testgame/game"
 $before = Sha "$g/data.win"
 $cur = $before

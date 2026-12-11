@@ -1,87 +1,25 @@
 ﻿{
-    "version":  "0.8.6",
+    "version":  "0.9.0",
     "bases":  [
                   {
-                      "name":  "clean215",
-                      "sha":  "c254b690b0e2ac7f52914fecc24d4753106a3daf893b11252c3c43ec5ae0df5b"
-                  },
-                  {
-                      "name":  "coop072",
-                      "sha":  "12405aa08784f0fd9e0298a73ed1dd68106cf523f4754bbda390649fc0f6dcc2"
-                  },
-                  {
-                      "name":  "std082",
-                      "sha":  "726022dae9f9c06c2ab058cda5fefda19c1d10d61c00805ed44309e5d53b59b0"
-                  },
-                  {
-                      "name":  "unlock082",
-                      "sha":  "73a4675086ccf3eaed075de11800e809ffb889aeefe275b0b235f6b047fb50b4"
+                      "name":  "clean224",
+                      "sha":  "fe7ec56f1efebc0ba861a6de2fd1ec8d4d6363b534a11245ddd81c1b22d0cba1"
                   }
               ],
     "targets":  [
                     {
-                        "base":  "clean215",
+                        "base":  "clean224",
                         "variant":  "std",
-                        "out":  "859ea3544ad37d7a2136b4f0a83406d7a7534ea1ad638e3fca7ce44eb1661ab8",
-                        "patch":  "p_clean215_std.xdelta",
-                        "file":  "C:\\Users\\PC\\Documents\\Qoder\\2026-11-16\\6be70bbf/build/matrix/clean215_std.win",
-                        "patchSha":  "b1b0f924d02a5e4b0bff6428e5d04c0474ddbcc36fcecf6fe9324a1ff2907c1c"
+                        "out":  "925fd3a760dd5bbfbaaf65184b8814da01a7a786a5cf3cc017882b53298e3ef3",
+                        "patch":  "p_clean224_std.xdelta",
+                        "patchSha":  "bbcb1d60a15956c8126b688bbbdacf78aa77e58bf25ccca200786b219919ec0d"
                     },
                     {
-                        "base":  "clean215",
+                        "base":  "clean224",
                         "variant":  "unlock",
-                        "out":  "0fa82f896f9388ae1f5ca2f5ed7d15ddae2c15752ae42d191e81b586bd7a0878",
-                        "patch":  "p_clean215_unlock.xdelta",
-                        "file":  "C:\\Users\\PC\\Documents\\Qoder\\2026-11-16\\6be70bbf/build/matrix/clean215_unlock.win",
-                        "patchSha":  "5e263e32669ca6f483891d3e2339eb7329ae658c70b6b22657e2ad495f0c4b1a"
-                    },
-                    {
-                        "base":  "coop072",
-                        "variant":  "std",
-                        "out":  "0e367c61731da11f1fe39ff9ca338ab05c07cedbc3149d4dfabcae2430c53a7a",
-                        "patch":  "p_coop072_std.xdelta",
-                        "file":  "C:\\Users\\PC\\Documents\\Qoder\\2026-11-16\\6be70bbf/build/matrix/coop072_std.win",
-                        "patchSha":  "7a8851257d27d37e64023e35b689d9b9667f9ff3454e8901204224d79b268cf0"
-                    },
-                    {
-                        "base":  "coop072",
-                        "variant":  "unlock",
-                        "out":  "3affe9f0a3a72701874a2e297e3600d723f991a086ad2106d5c08bd0429e6822",
-                        "patch":  "p_coop072_unlock.xdelta",
-                        "file":  "C:\\Users\\PC\\Documents\\Qoder\\2026-11-16\\6be70bbf/build/matrix/coop072_unlock.win",
-                        "patchSha":  "0a49400ce241b520dc4ef65350256956e389e8392a72efdcfbafebd85a7a560f"
-                    },
-                    {
-                        "base":  "std082",
-                        "variant":  "std",
-                        "out":  "fe594b98ab7c830a8a0debad06a6770cbdc192588a7d3893914b57a6306fb0d8",
-                        "patch":  "p_std082_std.xdelta",
-                        "file":  "C:\\Users\\PC\\Documents\\Qoder\\2026-11-16\\6be70bbf/build/matrix/std082_std.win",
-                        "patchSha":  "e71271115e71f612b7cd4bf9c791f58f6123cb10d99ef520ce86bd660295fb3d"
-                    },
-                    {
-                        "base":  "std082",
-                        "variant":  "unlock",
-                        "out":  "15e67ffef33a110e7ba2fb85d8e50699a7692cfc74c77e8b9860bbc589b50b02",
-                        "patch":  "p_std082_unlock.xdelta",
-                        "file":  "C:\\Users\\PC\\Documents\\Qoder\\2026-11-16\\6be70bbf/build/matrix/std082_unlock.win",
-                        "patchSha":  "1fac10c77a174d62ebc1ff9e55820318e0297ddaa8e21fe77eb5816cbe7852f1"
-                    },
-                    {
-                        "base":  "unlock082",
-                        "variant":  "std",
-                        "out":  "c4271edc16073f174cb95afb2453644772c5227025c7df82a702668cc6441bfa",
-                        "patch":  "p_unlock082_std.xdelta",
-                        "file":  "C:\\Users\\PC\\Documents\\Qoder\\2026-11-16\\6be70bbf/build/matrix/unlock082_std.win",
-                        "patchSha":  "4ad4580e48e0262d90608cc6d286af3579e36041c5f9784852c20cdddc991cbd"
-                    },
-                    {
-                        "base":  "unlock082",
-                        "variant":  "unlock",
-                        "out":  "11792ae5ce4b66da50d0f64196788c0874757c4f5cec02e17851eaf5d943b060",
-                        "patch":  "p_unlock082_unlock.xdelta",
-                        "file":  "C:\\Users\\PC\\Documents\\Qoder\\2026-11-16\\6be70bbf/build/matrix/unlock082_unlock.win",
-                        "patchSha":  "8d2c6995b3f4b37cffb471f8c0b78653d8718591f28a158715a0e7f79a5b0cab"
+                        "out":  "7c167e77e6d592404dc755b1526ba00f20be8ccbddfce45292e5125276ef6858",
+                        "patch":  "p_clean224_unlock.xdelta",
+                        "patchSha":  "a96ab33d4400f5f05aaaad09abbe0eefd0bfc19b5a967fe38e13d07bec00f136"
                     }
                 ]
 }
