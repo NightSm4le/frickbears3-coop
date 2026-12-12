@@ -1,7 +1,8 @@
 ﻿param([string]$Repo = (Resolve-Path "$PSScriptRoot/..").Path, [string]$Work = (Resolve-Path "$Repo/..").Path)
 $ErrorActionPreference = "Stop"
 $api = "https://api.github.com/repos/NightSm4le/frickbears3-coop"
-$tok = (printf "protocol=https`nhost=github.com`n`n" | git credential-manager get 2>$null | Select-String '^password=').ToString().Substring(9)
+$cred = "protocol=https`nhost=github.com`n`n" | git credential-manager get 2>$null
+$tok = ($cred | Select-String '^password=(.+)$' | Select-Object -First 1).Matches[0].Groups[1].Value
 if (-not $tok) { throw "no GitHub credential available" }
 $H = @{ Authorization = "Bearer $tok"; Accept = "application/vnd.github+json"; "User-Agent" = "fb3-coop-release" }
 $rels = Invoke-RestMethod -Uri "$api/releases?per_page=100" -Headers $H
