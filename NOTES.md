@@ -314,3 +314,30 @@ Tested: pwsh 7.6.9 (linux) + xdelta3.exe under Wine on a read-only game copy —
   `-coop-join -coop-bot -coop-botping -coop-botwin 30`) — connect, night start, clock sync, partner win and NightClear, no
   Code Errors in host.log/client.log.
 - proto 8 unchanged, modver 0.9.0.
+
+## 0.10.0 (co-op modes and modifiers, 2026-12-13)
+- Six host-authoritative modifiers in `Co-op Settings` (rows 6-12): preset + Shared Power (`sp`), Team Life (`tl`),
+  Hardcore (`hc`), Chaos (`ch`), Double Time (`dt`), Nightmare (`nm`). Client rows 0-12 are read-only; flags travel in
+  `cfg` and the `night` payload. Presets: 0 classic, 1 hardcore (tl+hc), 2 chaos (ch+nm), 3 speedrun (dt), 4 custom.
+- Shared power: host subtracts an approximate partner drain every 1 s (0.02 + 0.05/door + 0.03/camera) while the partner
+  is alive in the Office; the client mirrors the host's `Power` from the snapshot (`pw`).
+- Team Life: first death sends `teamfail`; the survivor is force-killed through `global.CoopF.forceJs`. Revives,
+  spectator power, marks, help buttons, G/L and the joint door are gated off in Hardcore (`coop_mode_on(2)`).
+- Chaos skips the shared attack token (`coop_jumpscare_gate` and the animatronic claim loop in `CoopAnim`).
+- Nightmare: `coop_modes_night_apply` adds +2 to every active `AILevels[i]` (cap 20) once per `Night|EndlessRound`.
+  `modeKey` is cleared on a fresh night/restart, NOT on leaving the Office, so maze/boss visits do not stack it.
+  `night.modesDone` marks AI that already includes the boost: a mid-night reconnect sets `modeKey` instead of +4.
+- Double Time: first implementation raised `NightSpeedup`, which does not change the clock rate in 2.2.4 (measured
+  1.0/s). Now the host doubles the game's own `Timer` per-step increment (`coop_modes_step`, delta-preserving, capped at
+  360); the client follows through the existing `clock` packets. Live: host 62.92 → 72.92 in 5 s, client within ~2 units.
+- Mode application moved to the end of `coop_apply_night`, after the Endless branch rebuilds `AILevels`.
+- HUD: `coop_modes_tag()` badge bottom-centre (e.g. `DT+NM`), verified visually in the Office; no overlap with the
+  Power/Temperature bars.
+- Bot flags: `-coop-mode sharedpower,teamlife,...` and `-coop-modepreset 0..3`; preset cycling fixed for CUSTOM.
+- Tests (two instances, localhost, 0 Code Errors): T1 DT+NM, T2 chaos gate, T3 hardcore keys, T4 teamfail -> both
+  GameOver, T5 shared power 68.18 ↔ 68.19, N5 control AI 6/6 vs Nightmare 8/8 on both sides, reconnect keeps 8/8.
+  std smoke on the final matrix build: night 5, AI 8/8, clock 2.0/s.
+- Builds: std `bb6dd7f9…`, unlock `1c324691…`; patches `94154356…` / `5a9ff471…`; Setup `49783bcf…`, zip `f79bdfcd…`.
+  `test_installer.ps1`: all 8 cases passed on the final Setup (install, both variants, reinstall, switch, uninstall
+  restore, wrong folder, unsupported base, boot capture).
+- proto 8 unchanged, modver 0.10.0.

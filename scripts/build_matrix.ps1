@@ -29,7 +29,7 @@ foreach ($bn in $bases.Keys) {
   }
 }
 $manifest = [ordered]@{
-  version = "0.9.0"
+  version = "0.10.0"
   bases = @($bases.Keys | ForEach-Object { [ordered]@{ name = $_; sha = $bases[$_].sha } })
   targets = $targets
 }

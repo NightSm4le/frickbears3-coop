@@ -1,7 +1,7 @@
 param(
   [string]$Repo = (Resolve-Path "$PSScriptRoot/..").Path,
   [string]$Work = (Resolve-Path "$Repo/..").Path,
-  [string]$Version = "0.9.0"
+  [string]$Version = "0.10.0"
 )
 $ErrorActionPreference = "Stop"
 function Sha($p) { (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLower() }

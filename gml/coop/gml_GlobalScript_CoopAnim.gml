@@ -219,7 +219,7 @@ function coop_anim_step()
             }
         }
     }
-    if (_c.connected && _alive)
+    if (_c.connected && _alive && !coop_mode_on(3))
     {
         var _pf = coop_partner_fresh();
         for (var n = 0; n < array_length(_a.ids); n++)
@@ -362,6 +362,7 @@ function coop_jumpscare_gate(_id)
         coop_anim_retreat(_id, "revive invulnerability");
         return true;
     }
+    if (coop_mode_on(3)) { _a.lastKiller = _id; _a.st.jumpscares++; coop_log("GATE: chaos mode - jumpscare by " + coop_anim_name(_id) + " passes (no attack token)"); return false; }
     if (coop_is_client())
     {
         if (_a.granted[_id]) { _a.lastKiller = _id; _a.st.jumpscares++; return false; }

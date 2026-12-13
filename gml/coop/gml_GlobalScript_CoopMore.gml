@@ -6,6 +6,8 @@
 global.CoopCfg = {
     // host-authoritative (host's values are sent to the client in "cfg")
     repel: 50, revives: 1, jd: 1, bossShared: 1, maze: 1, specReward: 100,
+    // 0.10.0: co-op mode modifiers (host-authoritative, same in "cfg")
+    sp: 0, tl: 0, hc: 0, ch: 0, dt: 0, nm: 0, preset: 0,
     // local
     mask: 0,              // 0 freddy, 1 bonnie, 2 chica (my own mask, sent to the partner)
     devMode: false,
@@ -32,7 +34,8 @@ global.CoopM = { pauseBlockAt: -100000, sync: false, px: 0, py: 0, pdir: 0, pmov
     caughtP: 0, waitShown: false, botMaze: -1, botMazeDone: false, ghost: false, ghostDone: false, botApproach: -1, botSpawn: -1, botSpawnDone: false, spawnSent: false, puppets: 0, pCaughtAt: 0, botApproachDone: false, botFace: -1, botFaceDone: false, botExit: -1, botExitDone: false, botTxtAt: 0,
     logAt: 0, followed: false, shotAt: 0, targetLog: "", sit: false, psit: 0, botSit: -1, botSitDone: false, botSitUntil: 0, botSitOn: false, mzRoom: -1, mzAt: 0, sitShot: false, sitLog: -1, botSitWait: false, botSitWaitAt: 0 };
 global.CoopE = { pMoney: -1, pBuys: [], buysIn: 0, buysOut: 0, partnerEr: -1, botBuy: -1, botBuyDone: false, shown: 0 };
-global.CoopMore = { pwAt: 0, b6At: 0, botAdv: -1, botAdvAt: 0, roomAt: 0, officeAt: 0, shotReq: "", shotAt: 0, prevRoom: -1, botSet: -1, botSetDone: false, botSetStep: 0, botSetAt: 0 };
+global.CoopMore = { pwAt: 0, b6At: 0, botAdv: -1, botAdvAt: 0, roomAt: 0, officeAt: 0, shotReq: "", shotAt: 0, prevRoom: -1, botSet: -1, botSetDone: false, botSetStep: 0, botSetAt: 0,
+    spAt: 0, modeKey: "", timerPrev: -1 };
 
 function coop_more_parse_args()
 {
@@ -52,6 +55,24 @@ function coop_more_parse_args()
         else if (_p == "-coop-botbuy") { if (_v != "" && string_char_at(_v, 1) != "-") { i++; } _E.botBuy = coop_arg_num((_v != "" && string_char_at(_v, 1) != "-") ? _v : "", 0); }
         else if (_p == "-coop-botadvance") { if (_v != "" && string_char_at(_v, 1) != "-") { i++; } global.CoopMore.botAdv = coop_arg_num((_v != "" && string_char_at(_v, 1) != "-") ? _v : "", 0); }
         else if (_p == "-coop-botsettings") { if (_v != "" && string_char_at(_v, 1) != "-") { i++; } global.CoopMore.botSet = coop_arg_num((_v != "" && string_char_at(_v, 1) != "-") ? _v : "", 0); }
+        else if (_p == "-coop-modepreset") { if (_v != "" && string_char_at(_v, 1) != "-") { i++; } coop_preset_apply(clamp(coop_arg_num((_v != "" && string_char_at(_v, 1) != "-") ? _v : "", 0), 0, 3)); global.CoopCfg.loaded = true; coop_log("bot: mode preset " + coop_preset_name(global.CoopCfg.preset)); }
+        else if (_p == "-coop-mode")
+        {
+            if (_v != "" && string_char_at(_v, 1) != "-") { i++; }
+            var _mm = string_split((_v != "" && string_char_at(_v, 1) != "-") ? _v : "", ",");
+            for (var mi = 0; mi < array_length(_mm); mi++)
+            {
+                var _mk = string_lower(_mm[mi]);
+                if (_mk == "classic" || _mk == "off") { coop_preset_apply(0); }
+                else
+                {
+                    var _id = coop_mode_id(_mk);
+                    if (_id >= 0) { coop_mode_set(_id, true); global.CoopCfg.preset = coop_preset_of(); }
+                }
+            }
+            global.CoopCfg.loaded = true;
+            coop_log("bot: modes " + coop_modes_tag() + " (preset " + coop_preset_name(global.CoopCfg.preset) + ")");
+        }
         else if (_p == "-coop-mask") { if (_v != "" && string_char_at(_v, 1) != "-") { i++; } global.CoopCfg.mask = clamp(coop_arg_num((_v != "" && string_char_at(_v, 1) != "-") ? _v : "", 0), 0, 2); global.CoopCfg.loaded = true; }
     }
 }
@@ -71,6 +92,13 @@ function coop_cfg_load()
     _g.mask = clamp(ini_read_real("coop", "mask", 0), 0, 2);
     _g.devMode = ini_read_real("coop", "devmode", 0) != 0;
     _g.cchar = ini_read_string("coop", "char", "");
+    _g.sp = ini_read_real("modes", "sharedpower", 0) != 0;
+    _g.tl = ini_read_real("modes", "teamlife", 0) != 0;
+    _g.hc = ini_read_real("modes", "hardcore", 0) != 0;
+    _g.ch = ini_read_real("modes", "chaos", 0) != 0;
+    _g.dt = ini_read_real("modes", "doubletime", 0) != 0;
+    _g.nm = ini_read_real("modes", "nightmare", 0) != 0;
+    _g.preset = clamp(ini_read_real("modes", "preset", 0), 0, 4);
     ini_close();
     _g.loaded = true;
     coop_cfg_apply("load");
@@ -84,6 +112,10 @@ function coop_cfg_save()
     {
         ini_write_real("coop", "repel", _g.repel); ini_write_real("coop", "revives", _g.revives); ini_write_real("coop", "jointdoor", _g.jd);
         ini_write_real("coop", "bossshared", _g.bossShared); ini_write_real("coop", "maze", _g.maze); ini_write_real("coop", "specreward", _g.specReward);
+        ini_write_real("modes", "sharedpower", _g.sp ? 1 : 0); ini_write_real("modes", "teamlife", _g.tl ? 1 : 0);
+        ini_write_real("modes", "hardcore", _g.hc ? 1 : 0); ini_write_real("modes", "chaos", _g.ch ? 1 : 0);
+        ini_write_real("modes", "doubletime", _g.dt ? 1 : 0); ini_write_real("modes", "nightmare", _g.nm ? 1 : 0);
+        ini_write_real("modes", "preset", _g.preset);
     }
     ini_write_real("coop", "mask", _g.mask);
     ini_write_real("coop", "devmode", _g.devMode ? 1 : 0);
@@ -95,6 +127,7 @@ function coop_cfg_msg()
 {
     var _g = global.CoopCfg;
     return { t: "cfg", repel: _g.repel, revives: _g.revives, jd: _g.jd, bossShared: _g.bossShared, maze: _g.maze, specReward: _g.specReward, mask: _g.mask, cchar: _g.cchar,
+        sp: _g.sp ? 1 : 0, tl: _g.tl ? 1 : 0, hc: _g.hc ? 1 : 0, ch: _g.ch ? 1 : 0, dt: _g.dt ? 1 : 0, nm: _g.nm ? 1 : 0, preset: _g.preset,
         diff: variable_global_exists("Difficulty") ? global.Difficulty : -1 };
 }
 
@@ -104,10 +137,142 @@ function coop_cfg_apply(_why)
     global.CoopA.repelChance = _g.repel;
     coop_mask_fix();
     coop_log("CFG (" + _why + "): repel=" + string(_g.repel) + " revives=" + string(_g.revives) + " jd=" + string(_g.jd) + " bossShared=" + string(_g.bossShared)
-        + " maze=" + string(_g.maze) + " specReward=" + string(_g.specReward) + " mask=" + coop_mask_name(_g.mask) + ((_g.partnerMaskRaw >= 0 && coop_mask_shown(coop_my_slot(), _g.mask, _g.partnerMaskRaw) != _g.mask) ? " (shown as " + coop_mask_name(coop_mask_shown(coop_my_slot(), _g.mask, _g.partnerMaskRaw)) + ", same as P1)" : "") + " partnerMask=" + coop_mask_name(_g.partnerMask) + ((_g.partnerMaskRaw >= 0 && _g.partnerMaskRaw != _g.partnerMask) ? " (picked " + coop_mask_name(_g.partnerMaskRaw) + ", same as P1)" : "") + " devMode=" + string(_g.devMode) + " fromHost=" + string(_g.fromHost));
+        + " maze=" + string(_g.maze) + " specReward=" + string(_g.specReward) + " mask=" + coop_mask_name(_g.mask) + ((_g.partnerMaskRaw >= 0 && coop_mask_shown(coop_my_slot(), _g.mask, _g.partnerMaskRaw) != _g.mask) ? " (shown as " + coop_mask_name(coop_mask_shown(coop_my_slot(), _g.mask, _g.partnerMaskRaw)) + ", same as P1)" : "") + " partnerMask=" + coop_mask_name(_g.partnerMask) + ((_g.partnerMaskRaw >= 0 && _g.partnerMaskRaw != _g.partnerMask) ? " (picked " + coop_mask_name(_g.partnerMaskRaw) + ", same as P1)" : "") + " devMode=" + string(_g.devMode) + " fromHost=" + string(_g.fromHost)
+        + " modes=" + coop_modes_tag());
 }
 
 function coop_cfg_send() { if (global.Coop.connected) { coop_send(coop_cfg_msg()); } }
+
+// ---------------- 0.10.0: mode modifiers ----------------
+// Host-authoritative flags shared through "cfg". Each one is off by default.
+function coop_mode_id(_name)
+{
+    var _n = ["sharedpower", "sp", "teamlife", "tl", "hardcore", "hc", "chaos", "ch", "doubletime", "dt", "nightmare", "nm"];
+    for (var i = 0; i < array_length(_n); i++) { if (_n[i] == _name) { return i div 2; } }
+    return -1;
+}
+
+function coop_mode_on(_k)
+{
+    var _g = global.CoopCfg;
+    switch (_k)
+    {
+        case 0: return _g.sp != 0;   // shared power
+        case 1: return _g.tl != 0;   // team life
+        case 2: return _g.hc != 0;   // hardcore
+        case 3: return _g.ch != 0;   // chaos
+        case 4: return _g.dt != 0;   // double time
+        case 5: return _g.nm != 0;   // nightmare
+    }
+    return false;
+}
+function coop_mode_set(_k, _v)
+{
+    var _g = global.CoopCfg;
+    switch (_k)
+    {
+        case 0: _g.sp = _v ? 1 : 0; break;
+        case 1: _g.tl = _v ? 1 : 0; break;
+        case 2: _g.hc = _v ? 1 : 0; break;
+        case 3: _g.ch = _v ? 1 : 0; break;
+        case 4: _g.dt = _v ? 1 : 0; break;
+        case 5: _g.nm = _v ? 1 : 0; break;
+    }
+}
+function coop_preset_name(_p)
+{
+    var _n = ["CLASSIC", "HARDCORE", "CHAOS", "SPEEDRUN", "CUSTOM"];
+    return _n[clamp(_p, 0, 4)];
+}
+function coop_preset_of()
+{
+    var _g = global.CoopCfg;
+    if (!_g.sp && !_g.tl && !_g.hc && !_g.ch && !_g.dt && !_g.nm) { return 0; }
+    if (!_g.sp && _g.tl && _g.hc && !_g.ch && !_g.dt && !_g.nm) { return 1; }
+    if (!_g.sp && !_g.tl && !_g.hc && _g.ch && !_g.dt && _g.nm) { return 2; }
+    if (!_g.sp && !_g.tl && !_g.hc && !_g.ch && _g.dt && !_g.nm) { return 3; }
+    return 4;
+}
+function coop_preset_apply(_p)
+{
+    var _g = global.CoopCfg;
+    _g.sp = 0; _g.tl = 0; _g.hc = 0; _g.ch = 0; _g.dt = 0; _g.nm = 0;
+    switch (_p)
+    {
+        case 1: _g.tl = 1; _g.hc = 1; break;
+        case 2: _g.ch = 1; _g.nm = 1; break;
+        case 3: _g.dt = 1; break;
+    }
+    _g.preset = clamp(_p, 0, 4);
+}
+function coop_modes_tag()
+{
+    var _r = "";
+    var _n = ["SP", "TL", "HC", "CH", "DT", "NM"];
+    for (var i = 0; i < 6; i++) { if (coop_mode_on(i)) { _r += (_r == "" ? "" : "+") + _n[i]; } }
+    return (_r == "") ? "classic" : _r;
+}
+
+// 0.10.0: one key per night (Endless: per round) so leaving the Office mid-night (maze, boss) cannot stack the boost
+function coop_modes_key()
+{
+    return string(variable_global_exists("Night") ? global.Night : "?") + "|" + string(variable_global_exists("EndlessRound") ? global.EndlessRound : 0);
+}
+
+// 0.10.0: applied once per night, after the game has set AILevels for this Office.
+// A fresh night (or a restart, see Step_0) clears modeKey, so the modifier lands exactly once.
+function coop_modes_night_apply()
+{
+    var _g = global.CoopCfg, _X = global.CoopMore;
+    if (room != Office || !_g.nm) { return; }
+    var _key = coop_modes_key();
+    if (_X.modeKey == _key) { return; }
+    _X.modeKey = _key;
+    if (variable_global_exists("AILevels") && is_array(global.AILevels))
+    {
+        var _n = 0;
+        for (var i = 0; i < min(201, array_length(global.AILevels)); i++)
+        {
+            if (global.AILevels[i] > 0) { global.AILevels[i] = min(20, global.AILevels[i] + 2); _n++; }
+        }
+        coop_log("MODE: nightmare +2 AI on " + string(_n) + " animatronics");
+    }
+}
+
+// 0.10.0: Double time - double the clock's own per-step increment on the host (FPS-independent).
+// The client follows the host through the existing "clock" packets, so both see the same fast night.
+function coop_modes_step()
+{
+    var _g = global.CoopCfg, _c = global.Coop, _X = global.CoopMore;
+    if (!_g.dt || !_c.connected || !coop_is_host() || room != Office || !variable_global_exists("Timer") || !is_numeric(global.Timer))
+    { _X.timerPrev = -1; return; }
+    if (_X.timerPrev < 0) { _X.timerPrev = global.Timer; return; }
+    var _d = global.Timer - _X.timerPrev;
+    if (_d > 0 && _d < 5) { global.Timer = min(360, global.Timer + _d); }
+    _X.timerPrev = global.Timer;
+}
+
+// 0.10.0: shared power. Host's Power is the pool; the client mirrors it from the snapshot.
+// The host pays an approximate drain for the partner's doors/cameras on top of its own usage.
+function coop_shared_power_step()
+{
+    var _c = global.Coop, _g = global.CoopCfg, _X = global.CoopMore;
+    if (!_g.sp || !_c.connected || room != Office || !coop_alive() || !variable_global_exists("Power")) { return; }
+    if (coop_is_client())
+    {
+        if (coop_partner_get("rm", "") == "Office" && coop_partner_get("alive", 0) && current_time - _c.partnerSnapAt < 1500)
+        {
+            var _hp = coop_partner_get("pw", -1);
+            if (is_numeric(_hp) && _hp >= 0 && abs(_hp - global.Power) > 0.05) { global.Power = _hp; }
+        }
+        return;
+    }
+    if (current_time - _X.spAt < 1000) { return; }
+    _X.spAt = current_time;
+    if (coop_partner_get("rm", "") != "Office" || !coop_partner_get("alive", 0)) { return; }
+    var _drain = 0.02 + 0.05 * ((coop_partner_get("d0", 0) ? 1 : 0) + (coop_partner_get("d1", 0) ? 1 : 0)) + 0.03 * (coop_partner_get("cu", 0) ? 1 : 0);
+    global.Power = max(0, global.Power - _drain);
+}
 
 function coop_set_options()
 {
@@ -119,6 +284,13 @@ function coop_set_options()
         "Boss HP: " + (_g.bossShared ? "SHARED" : "separate") + _h,
         "3D maze together: " + (_g.maze ? "ON" : "OFF") + _h,
         "Spectator reward: " + string(_g.specReward) + "%" + _h,
+        "Mode preset: " + coop_preset_name(_g.preset) + _h,
+        "Shared power: " + (_g.sp ? "ON" : "OFF") + _h,
+        "Team life (1 death ends night): " + (_g.tl ? "ON" : "OFF") + _h,
+        "Hardcore (no help/revive): " + (_g.hc ? "ON" : "OFF") + _h,
+        "Chaos (no attack token): " + (_g.ch ? "ON" : "OFF") + _h,
+        "Double time (2x clock): " + (_g.dt ? "ON" : "OFF") + _h,
+        "Nightmare (+2 AI): " + (_g.nm ? "ON" : "OFF") + _h,
         "My mask: " + string_upper(coop_mask_name(_g.mask)) + ((_g.partnerMaskRaw >= 0 && coop_mask_shown(coop_my_slot(), _g.mask, _g.partnerMaskRaw) != _g.mask) ? " (same as P1 -> shown " + string_upper(coop_mask_name(coop_mask_shown(coop_my_slot(), _g.mask, _g.partnerMaskRaw))) + ")" : ""),
         "Developer mode: " + (_g.devMode ? "ON" : "OFF"),
         "Character: " + ((_g.cchar == "") ? "MASK (default)" : string_upper(_g.cchar)) + ((_g.partnerChar != "") ? "  | partner: " + string_upper(_g.partnerChar) : ""),
@@ -132,15 +304,15 @@ function coop_set_desc()
     // 0.7.7 (S9-1): at most 3 header lines, so the rows above the cursor have room below it
     var _s = "Co-op settings. Host decides for both;\n" + (_g.devMode ? "mask, dev mode (stream stats ON): local." : "your mask and developer mode are local.");
     // 0.7.7 (S9-2): the client shows the host's synced value, not its own save's (the title screen reloads the client save)
-    if (coop_is_client()) { _s += "\nFrom host. Difficulty (shared): " + ((_g.hostDiff >= 0) ? string(_g.hostDiff) : "waiting..."); }
-    else if (variable_global_exists("Difficulty")) { _s += "\nDifficulty (shared, host save): " + string(global.Difficulty); }
+    if (coop_is_client()) { _s += "\nFrom host. Difficulty (shared): " + ((_g.hostDiff >= 0) ? string(_g.hostDiff) : "waiting...") + "  |  modes: " + coop_modes_tag(); }
+    else if (variable_global_exists("Difficulty")) { _s += "\nDifficulty (shared, host save): " + string(global.Difficulty) + "  |  modes: " + coop_modes_tag(); }
     return _s;
 }
 
 // oTitleMenu scope
 function coop_set_select()
 {
-    var _g = global.CoopCfg, _k = SelectedOption, _locked = coop_is_client() && _k < 6;
+    var _g = global.CoopCfg, _k = SelectedOption, _locked = coop_is_client() && _k <= 12;
     if (_locked) { audio_play_sound(sfxBump, 5, false); goto_menu("Co-op Settings", _k); return; }
     switch (_k)
     {
@@ -150,9 +322,16 @@ function coop_set_select()
         case 3: _g.bossShared = !_g.bossShared; break;
         case 4: _g.maze = !_g.maze; break;
         case 5: _g.specReward = (_g.specReward == 100) ? 50 : ((_g.specReward == 50) ? 0 : 100); break;
-        case 6: _g.mask = (_g.mask + 1) mod 3; if (_g.partnerMaskRaw >= 0 && _g.mask == _g.partnerMaskRaw) { _g.mask = (_g.mask + 1) mod 3; } break; // 0.7.3: never the partner's skin (same difficulty for both)
-        case 7: _g.devMode = !_g.devMode; break;
-        case 8: _g.cchar = coop_char_next(_g.cchar, _g.partnerChar); global.CoopArt.spr = {}; break;
+        case 6: coop_preset_apply((_g.preset >= 3) ? 0 : (_g.preset + 1)); break;
+        case 7: coop_mode_set(0, !coop_mode_on(0)); _g.preset = coop_preset_of(); break;
+        case 8: coop_mode_set(1, !coop_mode_on(1)); _g.preset = coop_preset_of(); break;
+        case 9: coop_mode_set(2, !coop_mode_on(2)); _g.preset = coop_preset_of(); break;
+        case 10: coop_mode_set(3, !coop_mode_on(3)); _g.preset = coop_preset_of(); break;
+        case 11: coop_mode_set(4, !coop_mode_on(4)); _g.preset = coop_preset_of(); break;
+        case 12: coop_mode_set(5, !coop_mode_on(5)); _g.preset = coop_preset_of(); break;
+        case 13: _g.mask = (_g.mask + 1) mod 3; if (_g.partnerMaskRaw >= 0 && _g.mask == _g.partnerMaskRaw) { _g.mask = (_g.mask + 1) mod 3; } break; // 0.7.3: never the partner's skin (same difficulty for both)
+        case 14: _g.devMode = !_g.devMode; break;
+        case 15: _g.cchar = coop_char_next(_g.cchar, _g.partnerChar); global.CoopArt.spr = {}; break;
         default: goto_menu("Co-op", 4); return;
     }
     coop_cfg_save(); coop_cfg_apply("menu"); coop_cfg_send();
@@ -266,6 +445,7 @@ function coop_more_packet(_t, _m)
             if (coop_is_client())
             {
                 _g.repel = _m.repel; _g.revives = _m.revives; _g.jd = _m.jd; _g.bossShared = _m.bossShared; _g.maze = _m.maze; _g.specReward = _m.specReward; _g.fromHost = true;
+                if (variable_struct_exists(_m, "sp")) { _g.sp = _m.sp ? 1 : 0; _g.tl = _m.tl ? 1 : 0; _g.hc = _m.hc ? 1 : 0; _g.ch = _m.ch ? 1 : 0; _g.dt = _m.dt ? 1 : 0; _g.nm = _m.nm ? 1 : 0; _g.preset = clamp(_m.preset, 0, 4); }
                 if (_m.diff >= 0) { _g.hostDiff = _m.diff; }
                 if (_m.diff >= 0 && variable_global_exists("Difficulty") && global.Difficulty != _m.diff) { coop_log("ECON: difficulty " + string(global.Difficulty) + " -> host " + string(_m.diff) + " (one difficulty for both)"); global.Difficulty = _m.diff; }
             }
@@ -904,7 +1084,7 @@ function coop_more_bot()
     {
         if (_X.botSetStep == 0) { with (oTitleMenu) { PreviousOptions = CurrentOptions; goto_menu("Co-op Settings", 0); } _X.botSetAt = current_time; _X.botSetStep = 1; coop_log("bot: open Co-op Settings"); }
         else if (_X.botSetStep == 1 && current_time - _X.botSetAt > 2500) { coop_log("SHOT settings"); _X.botSetStep = 2; _X.botSetAt = current_time; }
-        else if (_X.botSetStep == 2 && current_time - _X.botSetAt > 2500) { with (oTitleMenu) { SelectedOption = coop_is_client() ? 6 : 0; coop_set_select(); } coop_log("bot: settings select option " + (coop_is_client() ? "6 (mask)" : "0 (repel)")); _X.botSetStep = 3; _X.botSetAt = current_time; }
+        else if (_X.botSetStep == 2 && current_time - _X.botSetAt > 2500) { with (oTitleMenu) { SelectedOption = coop_is_client() ? 13 : 0; coop_set_select(); } coop_log("bot: settings select option " + (coop_is_client() ? "13 (mask)" : "0 (repel)")); _X.botSetStep = 3; _X.botSetAt = current_time; }
         else if (_X.botSetStep == 3 && current_time - _X.botSetAt > 2500) { coop_log("SHOT settings2"); _X.botSetStep = 4; _X.botSetDone = true; }
     }
     if (global.CoopMore.shotReq != "" && current_time >= global.CoopMore.shotAt) { coop_log("SHOT " + global.CoopMore.shotReq); global.CoopMore.shotReq = ""; }
@@ -1018,7 +1198,7 @@ function coop_maze_me_sitting()
 
 // ===== 0.7.3: maze salvage pick is shared WITHOUT the cutscene (partner gets the same animatronic + an icon top-right) =====
 global.CoopSalv = { icon: -1, iconAt: 0, inN: 0, outN: 0 };
-function coop_cfg_packet_safe() { return { t: "cfg", repel: global.CoopCfg.repel, revives: global.CoopCfg.revives, jd: global.CoopCfg.jd, bossShared: global.CoopCfg.bossShared, maze: global.CoopCfg.maze, specReward: global.CoopCfg.specReward, mask: global.CoopCfg.mask, cchar: global.CoopCfg.cchar, diff: -1 }; }
+function coop_cfg_packet_safe() { return { t: "cfg", repel: global.CoopCfg.repel, revives: global.CoopCfg.revives, jd: global.CoopCfg.jd, bossShared: global.CoopCfg.bossShared, maze: global.CoopCfg.maze, specReward: global.CoopCfg.specReward, mask: global.CoopCfg.mask, cchar: global.CoopCfg.cchar, sp: global.CoopCfg.sp, tl: global.CoopCfg.tl, hc: global.CoopCfg.hc, ch: global.CoopCfg.ch, dt: global.CoopCfg.dt, nm: global.CoopCfg.nm, preset: global.CoopCfg.preset, diff: -1 }; }
 function coop_salv_out(_id)
 {
     if (!global.Coop.connected || !coop_is_maze_room(room)) { return; }

@@ -1,5 +1,5 @@
 ﻿{
-    "version":  "0.9.0",
+    "version":  "0.10.0",
     "bases":  [
                   {
                       "name":  "clean224",
@@ -10,16 +10,16 @@
                     {
                         "base":  "clean224",
                         "variant":  "std",
-                        "out":  "925fd3a760dd5bbfbaaf65184b8814da01a7a786a5cf3cc017882b53298e3ef3",
+                        "out":  "bb6dd7f9216ea889017dc5eed9750aa3c3d32c2ec78d148db04c6090e99b8a9c",
                         "patch":  "p_clean224_std.xdelta",
-                        "patchSha":  "bbcb1d60a15956c8126b688bbbdacf78aa77e58bf25ccca200786b219919ec0d"
+                        "patchSha":  "941543563aaa108377858ba63834bf3b22fec3f58e6c6bce98496f121276388e"
                     },
                     {
                         "base":  "clean224",
                         "variant":  "unlock",
-                        "out":  "7c167e77e6d592404dc755b1526ba00f20be8ccbddfce45292e5125276ef6858",
+                        "out":  "1c3246917abba04bc388c4316ffc07829d591a5c4e8f145aa12a58feb21e1dbe",
                         "patch":  "p_clean224_unlock.xdelta",
-                        "patchSha":  "a96ab33d4400f5f05aaaad09abbe0eefd0bfc19b5a967fe38e13d07bec00f136"
+                        "patchSha":  "5a9ff471755e735e0423daac7e89cfab85cb0d620371ab7a117e2a7511b9cafe"
                     }
                 ]
 }

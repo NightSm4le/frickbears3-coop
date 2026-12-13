@@ -1,5 +1,5 @@
 #define MyAppName "Freakbear 3 Co-op"
-#define MyAppVersion "0.9.0"
+#define MyAppVersion "0.10.0"
 #define MyAppPublisher "NightSm4le"
 #define MyAppURL "https://github.com/NightSm4le/frickbears3-coop"
 #include "matrix.iss"
@@ -292,7 +292,7 @@ begin
       Abort;
     end;
     WizardForm.ProgressGauge.Position := 95;
-    LogLine('installed 0.9.0 variant=' + Variant + ' base=' + BaseName + ' out=' + OutSha);
+    LogLine('installed 0.10.0 variant=' + Variant + ' base=' + BaseName + ' out=' + OutSha);
   end;
 end;
 

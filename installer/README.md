@@ -7,9 +7,10 @@ UndertaleModCli 0.9.2.0, and the supported base `data.win` files (your own game 
 |------------|--------------------|-----------------|
 | clean224   | fe7ec56f1efe       | clean Five Nights at Frickbear's 3 + Four Layers Down v2.2.4 (current GameJolt build) |
 
-The installer also accepts an already installed 0.9.0 (reinstall / std ↔ unlock switch) as long as
-`data.win.coop-original` is present. Older bases (v2.1.5, Coop_Install 0.7.2, co-op 0.8.2) are no longer
-supported: update the game to v2.2.4 first. The 0.8.6 installer remains available in the v0.8.6 release.
+The installer also accepts an already installed co-op build (0.9.0 or 0.10.x) for
+reinstall / std ↔ unlock switch as long as `data.win.coop-original` is present. Older bases (v2.1.5,
+Coop_Install 0.7.2, co-op 0.8.2) are no longer supported: update the game to v2.2.4 first. The 0.8.6
+installer remains available in the v0.8.6 release.
 
 Steps (from the repository root, PowerShell):
 
@@ -18,12 +19,12 @@ powershell -ExecutionPolicy Bypass -File scripts\fetch_xdelta.ps1     # official
 powershell -ExecutionPolicy Bypass -File scripts\build_matrix.ps1    # 2 builds + tests/verify.csx each; writes installer/matrix.iss + installer/patches/manifest.json
 powershell -ExecutionPolicy Bypass -File scripts\make_patches.ps1    # 2 xdelta patches, round-trip SHA-256 verified
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\Freakbear3Coop.iss
-powershell -ExecutionPolicy Bypass -File scripts\make_release.ps1      # FB3-Coop-0.9.0.zip (patches + docs + Addons, no game files)
+powershell -ExecutionPolicy Bypass -File scripts\make_release.ps1      # FB3-Coop-0.10.0.zip (patches + docs + Addons, no game files)
 powershell -ExecutionPolicy Bypass -File scripts\test_installer.ps1  # silent install/restore/repeat/boot matrix on a game COPY
 ```
 
 `build_matrix.ps1` expects the base file at the path listed in the script (edit `$bases` if yours differs).
-Output: `dist/Freakbear3Coop-0.9.0-Setup.exe` and `dist/FB3-Coop-0.9.0.zip` (two levels above the repo root by default).
+Output: `dist/Freakbear3Coop-0.10.0-Setup.exe` and `dist/FB3-Coop-0.10.0.zip` (two levels above the repo root by default).
 
 `installer/tools/xdelta3.exe` is not stored in git (official third-party binary); `fetch_xdelta.ps1`
 downloads it from the xdelta-gpl GitHub release and verifies SHA-256

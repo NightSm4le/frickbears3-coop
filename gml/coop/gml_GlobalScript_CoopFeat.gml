@@ -12,6 +12,7 @@ global.CoopF = {
     jd: { state: "idle", side: 0, t0: 0, t1: 0, okMe: -1, okP: -1, resAt: 0, done: false, sent: false, outAt: 0, outOk: -1 },
     botJd: -1, botJdClose: 1, jdShotWarn: false, jdShotWin: false,
     forceJs: false,
+    teamFailIn: false,
     // night score
     sc: { rep: 0, warn: 0, rev: 0, give: 0, jd: 0, mark: 0 }, scFinal: undefined, scShotAt: 0, scShown: false,
     // warn self-test
@@ -333,7 +334,7 @@ function coop_marks_draw()
 function coop_revive_step()
 {
     var _f = global.CoopF, _c = global.Coop;
-    if (room != Office || !coop_alive() || !_c.connected || _f.revLeft <= 0 || !coop_partner_get("sp", 0) || current_time - _c.partnerSnapAt > 3000)
+    if (room != Office || !coop_alive() || !_c.connected || _f.revLeft <= 0 || coop_mode_on(2) || coop_mode_on(1) || !coop_partner_get("sp", 0) || current_time - _c.partnerSnapAt > 3000)
     {
         _f.revHold = 0; return;
     }
@@ -432,7 +433,7 @@ function coop_jd_start(_side, _warn, _win)
 function coop_jd_step()
 {
     var _f = global.CoopF, _j = _f.jd, _c = global.Coop;
-    if (room != Office) { return; }
+    if (room != Office || coop_mode_on(2)) { return; } // 0.10.0: no joint door in hardcore
     // host: rare trigger (or bot)
     if (coop_is_host() && _c.connected && _j.state == "idle" && !_j.done && coop_alive() && coop_partner_alive_in_office() && variable_global_exists("Timer"))
     {
@@ -578,7 +579,7 @@ function coop_feat_packet(_t, _m)
             if (global.Coop.bot && room == Office && coop_alive()) { global.CamUp = 1; global.MonitorSystem = "Cameras"; global.Cam = _m.cam; _f.markShotAt = current_time + 1500; }
             return true;
         case "revive": coop_revive_in(_m); return true;
-        case "jd": if (room == Office) { coop_jd_start(_m.side, _m.warn, _m.win); } return true;
+        case "jd": if (room == Office && !coop_mode_on(2)) { coop_jd_start(_m.side, _m.warn, _m.win); } return true;
         case "jdres": _f.jd.okP = _m.ok; coop_log("JD: partner door " + (_m.ok ? "CLOSED" : "open")); return true;
         case "jdout": if (room == Office) { coop_jd_outcome(_m.ok); } return true;
     }
@@ -593,7 +594,7 @@ function coop_feat_step()
     if (variable_struct_exists(_f, "unlockAll") && _f.unlockAll && global.CoopSaveTag != "") { coop_unlock_all(); }
     if (!_c.connected) { return; }
     // marks: M on cameras (alive players only; 0.8.6: the spectator mark was removed as useless)
-    var _mk = keyboard_check_pressed(ord("M")) && coop_help_key_free(ord("M"));
+    var _mk = !coop_mode_on(2) && keyboard_check_pressed(ord("M")) && coop_help_key_free(ord("M"));
     if (_mk)
     {
         if (room == Office && coop_alive() && variable_global_exists("CamUp") && global.CamUp && variable_global_exists("Cam")) { coop_mark_send(global.Cam, "key M"); }

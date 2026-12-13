@@ -1,4 +1,4 @@
-Freakbear 3 Co-op 0.9.0
+Freakbear 3 Co-op 0.10.0
 Unofficial Co-op Modification for Freakbear 3.
 
 This installer adds two-player co-op to YOUR copy of Five Nights at Frickbear's 3 + Four Layers Down v2.2.4. It does not contain or distribute the game itself.
@@ -11,7 +11,7 @@ What it does:
 
 Supported base versions (data.win):
   - clean v2.2.4 (unmodded game, current Game Jolt build)
-  - an already installed co-op 0.9.0 (reinstall / variant switch, using the backup)
+  - an already installed co-op 0.9.0 or 0.10.x (reinstall / variant switch, using the backup)
 
 The game must be updated to v2.2.4 first. A v2.1.5 folder is not supported by this installer: install
 the new game build over it (or into a fresh folder), then run Setup again.

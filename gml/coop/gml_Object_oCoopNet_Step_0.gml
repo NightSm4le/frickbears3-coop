@@ -38,11 +38,15 @@ if (room != _c.prevRoom)
     { coop_log("ECON: difficulty " + string(global.Difficulty) + " -> host " + string(global.CoopCfg.hostDiff) + " (re-applied after room load)"); global.Difficulty = global.CoopCfg.hostDiff; }
     if (_c.prevRoom == Office) { coop_anim_night_end(); }
     if (room == NightOpening) { coop_score_reset(); BotWinDone = false; _c.partnerWon = false; _c.partnerWonNight = undefined; } // 0.6.0 fix: stale 6AM flag from the previous night
+    if (room == NightOpening || room == TitleScreenMap) { global.CoopMore.modeKey = ""; } // 0.10.0: a fresh night may apply Double time / Nightmare again
     if (room == Office && _c.prevRoom != NightOpening && variable_global_exists("Night") && global.Night == "Endless") { BotWinDone = false; _c.partnerWon = false; _c.partnerWonNight = undefined; } // 0.6.0: Endless rounds skip NightOpening
     if (room == Office && variable_global_exists("Night")) { coop_prepare_night(); } // 0.8.4 (CRASH-GO): Deaths shape fixed on every night start (Endless: number, else array)
     if (room == Office) { global.CoopMore.officeAt = current_time; coop_anim_night_start(); coop_feat_office_enter(); if (!global.CoopS.hintSeen) { global.CoopS.hintSeen = true; global.CoopS.hintUntil = current_time + 6000; } /* 0.8.3 (UX-S16-O1): key hint once per session, then on Tab */ if (!global.CoopF.revivedEnter) { global.CoopS.botDieDone = false; } global.CoopS.botHelpStep = 0; } // 0.8.2 (S14-1): officeAt before coop_spec_step; one botdie per night (not again after a revive)
     if (coop_is_host() && _c.connected && room == NightOpening) { coop_send(coop_night_payload()); }
     else if (coop_is_host() && _c.connected && room == Office && _c.prevRoom != NightOpening && variable_global_exists("Night") && global.Night == "Endless") { coop_send(coop_night_payload()); coop_log("ENDLESS: night payload sent on Office entry (round " + string(global.EndlessRound) + ")"); }
+    // 0.10.0: mode modifiers after the payload (so the client boosts itself, not twice).
+    // modeKey is per night/round and is NOT cleared when leaving the Office, so a mid-night revisit cannot stack the boost.
+    if (room == Office) { coop_modes_night_apply(); }
     _c.prevRoom = room;
 }
 if (coop_is_host() && _c.connected && room == Office && current_time - _c.lastClockSend > 500)
@@ -58,6 +62,7 @@ if (_c.connected && room == Office && _c.prevRoom == Office && variable_global_e
     {
         coop_log("RESTART: night restarted here (timer " + string(_c.lastOfficeTimer) + " -> " + string(global.Timer) + ") -> partner follows");
         coop_send({ t: "nrestart", night: global.Night });
+        global.CoopMore.modeKey = ""; coop_modes_night_apply(); // 0.10.0: fresh Office -> re-apply Double time / Nightmare
         _c.lastOfficeTimer = -1;
     }
     else { _c.lastOfficeTimer = global.Timer; }
@@ -75,6 +80,8 @@ coop_anim_step();
 coop_spec_step();
 coop_help_step();
 coop_feat_step();
+coop_shared_power_step(); // 0.10.0
+coop_modes_step(); // 0.10.0: double time clock boost
 coop_more_step();
 coop_sync_step();
 coop_s3_step();

@@ -1,5 +1,5 @@
 param(
-  [string]$Setup = (Resolve-Path "$PSScriptRoot/../../dist/Freakbear3Coop-0.9.0-Setup.exe").Path,
+  [string]$Setup = (Resolve-Path "$PSScriptRoot/../../dist/Freakbear3Coop-0.10.0-Setup.exe").Path,
   [string]$GameSrc = "C:/Users/PC/AppData/Local/Temp/opencode/game224",
   [string]$Work = (Resolve-Path "$PSScriptRoot/../..").Path,
   [switch]$SkipBoot

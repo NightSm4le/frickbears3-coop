@@ -2,7 +2,7 @@
 # Rebuild the release zip from installer/patches (manifest-driven, 1 base x 2 variants).
 # No game files go into the zip: only xdelta patches, the official xdelta3 tool, launchers and docs.
 set -e; cd "$(dirname "$0")"; R=$PWD; W=$(cd ../.. && pwd -W)
-VER=${VER:-0.9.0}
+VER=${VER:-0.10.0}
 P=$W/build/pkg/FB3-Coop-$VER
 rm -rf "$P"; mkdir -p "$P"
 cp "$R/../installer/tools/xdelta3.exe" "$P/xdelta3.exe"

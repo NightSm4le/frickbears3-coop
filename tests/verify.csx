@@ -125,7 +125,7 @@ if (stage == "full")
     need(more.Contains("var _runTitle") && more.Contains("TaskRunning = _i;"), "CRASH-SCRAP: stasks does not remap TaskRunning");
     need(more.Contains("_B.scrapSent = false;") && more.Contains("_B.scrapTotal = 0;"), "SCRAP-DESYNC: per-night scrap state reset missing");
     need(more.Contains("!coop_is_maze_room(_X.prevRoom) && _X.prevRoom != SalvageResults"), "MAZE-RETURN: Office-entry reset wipes same-night boss state");
-    need(net.Contains("modver: \"0.9.0\""), "modver not 0.9.0");
+    need(net.Contains("modver: \"0.10.0\""), "modver not 0.10.0");
     // 0.8.6 (live-play fixes: 6AM softlock, restart desync, spectator P/M removal, audio + quality)
     var spec6 = D("gml_GlobalScript_CoopSpec");
     var feat6 = D("gml_GlobalScript_CoopFeat");
@@ -146,6 +146,15 @@ if (stage == "full")
     need(net.Contains("-coop-botmaze") && step6.Contains("botMaze"), "MAZE-PAUSE: maze test flag missing");
     need(more.Contains("run tasks on the control panel"), "SCRAP-HUD: task location hint missing");
     need(more.Contains("_B.scrapTotal > 0 && global.AILevels[63] > 0"), "SCRAP-AI: HUD must hide on nights where Scraptrap is inactive (AI 0)");
+    // 0.10.0: co-op mode modifiers
+    need(more.Contains("coop_modes_night_apply") && more.Contains("coop_shared_power_step") && more.Contains("coop_preset_apply") && more.Contains("coop_modes_key") && more.Contains("coop_modes_step"), "0.10.0 mode helpers missing");
+    need(net.Contains("modesDone") && net.Contains("coop_modes_key"), "0.10.0 mode boost not signalled in the night payload");
+    need(step6.Contains("coop_modes_step()"), "0.10.0 double time clock step not hooked");
+    need(anim.Contains("chaos mode - jumpscare") && anim.Contains("!coop_mode_on(3)"), "0.10.0 chaos mode not wired");
+    need(spec6.Contains("coop_team_fail_kill") && spec6.Contains("case \"teamfail\"") && spec6.Contains("MODE team life"), "0.10.0 team life not wired");
+    need(spec6.Contains("coop_mode_on(2)") && D("gml_GlobalScript_CoopFeat").Contains("coop_mode_on(2)"), "0.10.0 hardcore gate missing");
+    need(step6.Contains("coop_shared_power_step()") && step6.Contains("coop_modes_night_apply()"), "0.10.0 shared power / night modes not hooked");
+    need(more.Contains("-coop-mode") && more.Contains("-coop-modepreset"), "0.10.0 mode test flags missing");
     bool unlockBuild = Environment.GetEnvironmentVariable("COOP_UNLOCKALL") == "1";
     var ncreate = D("gml_Object_oCoopNet_Create_0");
     need(unlockBuild == ncreate.Contains("global.CoopF.unlockBuild = true"), unlockBuild ? "S9-6 Unlock All build does not default to _coop_unlockall" : "Unlock All save tag leaked into the standard build");

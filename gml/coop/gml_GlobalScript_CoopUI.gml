@@ -309,6 +309,16 @@ function coop_draw_overlay()
         coop_ui_panel(_gw / 2 - _hw / 2, _hy, _gw / 2 + _hw / 2, _hy + 14);
         draw_set_alpha(0.9); draw_set_color(c_ltgray); draw_set_halign(fa_center); draw_text(_gw / 2, _hy + 1, _ht); draw_set_halign(fa_left); draw_set_alpha(1);
     }
+    // 0.10.0: active co-op mode badge, bottom-centre (under the key hint, clear of the power / mute corners)
+    var _mt = coop_modes_tag();
+    if (_mt != "classic" && coop_alive())
+    {
+        var _mwin = string_width(_mt) + 14, _mby = _gh - 21;
+        coop_ui_panel(_gw / 2 - _mwin / 2, _mby, _gw / 2 + _mwin / 2, _mby + 13);
+        draw_set_alpha(0.9); draw_set_color(make_color_rgb(200, 160, 255)); draw_set_halign(fa_center);
+        draw_text(_gw / 2, _mby + 1, _mt);
+        draw_set_halign(fa_left); draw_set_alpha(1); draw_set_color(c_white);
+    }
     coop_draw_alerts();
 }
 

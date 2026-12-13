@@ -57,6 +57,7 @@ function coop_spec_round_key()
 function coop_spec_give_power(_src)
 {
     var _s = global.CoopS, _c = global.Coop;
+    if (coop_mode_on(2) || coop_mode_on(1)) { return false; } // 0.10.0: hardcore / team life have no helper power
     if (!_s.spec || room != GameOver || !_c.connected) { return false; }
     if (!coop_partner_alive_in_office()) { coop_alert("Power: partner is not in the office", c_gray, undefined); return false; }
     var _key = coop_spec_round_key();
@@ -89,11 +90,37 @@ function coop_spec_give_click()
 // count_jumpscare() hook: true = do not count this death (partner still alive -> I become a spectator)
 function coop_spec_skip_count(_id)
 {
+    // 0.10.0: Team life - the first death is final for the whole team
+    if (coop_active() && coop_mode_on(1))
+    {
+        if (!global.CoopF.teamFailIn && global.Coop.connected) { coop_send({ t: "teamfail", id: _id }); coop_log("MODE team life: my death ends the night for both (killer " + coop_anim_name(_id) + ")"); }
+        return false;
+    }
     if (!coop_active() || room != Office || !coop_partner_alive_in_office()) { return false; }
     var _s = global.CoopS;
     _s.armed = true; _s.armedAt = current_time; _s.skipped = true; _s.killer = _id; _s.st.skipped++;
     coop_log("SPECTATOR: death by " + coop_anim_name(_id) + " NOT counted (partner alive) - no Deaths++, no save; Deaths=" + json_stringify(global.Deaths));
     return true;
+}
+
+// 0.10.0: Team life - the partner already died, so this office dies too (normal death, night failed)
+function coop_team_fail_kill(_id)
+{
+    var _f = global.CoopF;
+    if (room != Office || !coop_alive()) { return; }
+    var _k = _id;
+    if (!is_numeric(_k) || _k < 0 || _k > 200 || coop_anim_inst(_k) == noone)
+    {
+        _k = -1;
+        for (var n = 0; n < array_length(global.CoopA.ids); n++) { var _q = global.CoopA.ids[n]; if (coop_anim_inst(_q) != noone) { _k = _q; break; } }
+    }
+    if (_k < 0) { coop_log("MODE team life: partner died, but no killer instance here -> death skipped"); return; }
+    _f.teamFailIn = true;
+    coop_log("MODE team life: partner died -> forced jumpscare by " + coop_anim_name(_k));
+    _f.forceJs = true;
+    jumpscare(_k);
+    _f.forceJs = false;
+    _f.teamFailIn = false;
 }
 
 // oGameOver Create hook (instance scope): true = spectator mode, the death screen stays inactive
@@ -223,7 +250,7 @@ function coop_spec_step()
     var _pdead = current_time - _c.partnerSnapAt < 3000 && (!coop_partner_get("alive", true) || coop_partner_get("sp", 0) || coop_partner_get("rm", "Office") == "GameOver");
     if (_pdead) { if (_s.partnerDeadSince < 0) { _s.partnerDeadSince = current_time; } else if (current_time - _s.partnerDeadSince > 500) { coop_spec_lose("partner died too"); return; } }
     else { _s.partnerDeadSince = -1; }
-    if (keyboard_check_pressed(ord("G")) && coop_help_key_free(ord("G"))) { coop_spec_give_power("key G"); }
+    if (keyboard_check_pressed(ord("G")) && !coop_mode_on(2) && coop_help_key_free(ord("G"))) { coop_spec_give_power("key G"); }
     coop_spec_give_click();
     if (_c.bot && !_s.specShot && _s.framesIn > 3 && current_time - _s.specSince > 6000) { _s.specShot = true; coop_send_ping(); coop_log("SHOT spectator"); }
     if (current_time - _s.fpsT >= 2000) { _s.rfps = _s.fpsN * 1000 / max(1, current_time - _s.fpsT); _s.fpsN = 0; _s.fpsT = current_time; }
@@ -493,7 +520,7 @@ function coop_help_power_max() { return (instance_exists(oCamera) && variable_in
 function coop_help_do(_what, _src)
 {
     var _s = global.CoopS;
-    if (room != Office || !coop_alive()) { return false; }
+    if (room != Office || !coop_alive() || coop_mode_on(2)) { return false; }
     if (!coop_partner_alive_in_office()) { coop_alert("Help: partner is not in the office", c_gray, undefined); return false; }
     var _now = current_time;
     switch (_what)
@@ -534,6 +561,9 @@ function coop_help_packet(_t, _m)
     var _s = global.CoopS;
     switch (_t)
     {
+        case "teamfail":
+            if (coop_mode_on(1)) { coop_team_fail_kill(variable_struct_exists(_m, "id") ? _m.id : -1); }
+            return true;
         case "fack": coop_stream_on_ack(_m.s); return true;
         case "snd":
             if (_s.spec)
@@ -624,7 +654,7 @@ function coop_help_usage_comp() { return 0; }
 function coop_help_step()
 {
     var _s = global.CoopS, _c = global.Coop;
-    if (room != Office) { return; }
+    if (room != Office || coop_mode_on(2)) { return; }
     if (!_c.connected || !coop_alive()) { return; }
     if (variable_global_exists("DevMode") && global.DevMode) { return; }
     if (keyboard_check_pressed(ord("G")) && coop_help_key_free(ord("G"))) { coop_help_do("give", "key G"); }
@@ -644,6 +674,7 @@ function coop_help_step()
 // button rects under the mini-window (only in compact mode): [x1, y1, x2, y2, action, label]
 function coop_help_buttons(_px, _py, _w)
 {
+    if (coop_mode_on(2)) { return []; } // 0.10.0: hardcore has no help buttons
     var _bw = (_w - 2) / 2, _y1 = _py + 31, _y2 = _py + 46;
     var _r = [];
     var _def = [["give", "G+pw"], ["lure", "L (partner)"]];
@@ -661,7 +692,7 @@ function coop_help_cd_of(_act)
 function coop_help_click()
 {
     var _u = global.CoopUI;
-    if (room != Office || !global.Coop.connected || !coop_alive() || !variable_struct_exists(_u, "btns")) { return; }
+    if (room != Office || !global.Coop.connected || !coop_alive() || coop_mode_on(2) || !variable_struct_exists(_u, "btns")) { return; }
     // 0.6.2: press + same-frame hit test; a press that missed is retried on release (cursor not updated yet in that frame)
     var _press = mouse_check_button_pressed(mb_left), _rel = mouse_check_button_released(mb_left) && variable_struct_exists(_u, "btnMiss") && _u.btnMiss;
     if (!_press && !_rel) { return; }

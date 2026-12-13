@@ -4,7 +4,7 @@
 
 global.Coop = {
     proto: 8,
-    modver: "0.9.0",
+    modver: "0.10.0",
     rjLeft: 0,           // 0.6.2: auto-reconnect attempts left (client)
     rjAt: 0,
     rjN: 0,
@@ -365,6 +365,8 @@ function coop_night_payload()
     if (variable_global_exists("Difficulty")) { _m.difficulty = global.Difficulty; }
     if (variable_global_exists("AILevels")) { _m.ai = global.AILevels; }
     if (variable_global_exists("NightSpeedup")) { _m.speedup = global.NightSpeedup; }
+    // 0.10.0: true when these AI levels / speed already include Double time / Nightmare (reconnect mid-night)
+    if (global.CoopCfg.dt || global.CoopCfg.nm) { _m.modesDone = (global.CoopMore.modeKey == coop_modes_key()); }
     if (variable_global_exists("ShuffleMode")) { _m.shuffle = global.ShuffleMode; }
     if (is_numeric(global.Night))
     {
@@ -427,6 +429,10 @@ function coop_apply_night(_m)
         coop_log("ENDLESS: round " + string(global.EndlessRound) + " guard " + string(global.Guard) + " salvages " + string(array_length(global.AllTimeSalvages)) + " from host");
     }
     coop_log("ECON: difficulty " + string(global.Difficulty) + " from host (one difficulty for both)");
+    // 0.10.0: after Endless has rebuilt AILevels. These values may already be boosted by the host's
+    // Nightmare pass (reconnect mid-night); otherwise the local mode pass runs on the fresh AI levels.
+    if (variable_struct_exists(_m, "modesDone") && _m.modesDone) { global.CoopMore.modeKey = coop_modes_key(); }
+    else { global.CoopMore.modeKey = ""; coop_modes_night_apply(); }
     if (coop_is_client() && variable_struct_exists(_m, "story")) { coop_story_apply(_m.story, true, "night " + string(global.Night) + " start"); }
     coop_log("host started night " + string(global.Night));
 }
